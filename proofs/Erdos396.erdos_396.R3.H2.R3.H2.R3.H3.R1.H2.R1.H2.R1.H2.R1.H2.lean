@@ -90,11 +90,6 @@ theorem square_rows_bound (k M N : ℕ) (_hk : 1 ≤ k) (hM : k + 1 < M) (_hN : 
       have hi' := mem_range.mp hi
       exact square_congruence_count M N p i hprime (by omega) (by omega)
     _ = _ := by rw [sum_const, card_range, smul_eq_mul]
-end OMA.Erdos396ParitySieve
-
-namespace OMA.Erdos396ParitySieve
-
-open scoped BigOperators
 
 private theorem odd_square_step {x : ℚ} (hx : 0 < x) :
     2 * (1 / (x + 1)^2) + 1 / (x + 2) < 1 / x := by
@@ -154,12 +149,6 @@ theorem odd_prime_square_sum_gap (B : ℕ) (hB : 2 ≤ B) :
   have hm := mul_le_mul_of_nonneg_left hfinal hBq.le
   linarith only [hm]
 
-end OMA.Erdos396ParitySieve
-
-open Finset
-open scoped BigOperators
-
-namespace OMA.Erdos396ParitySieve
 
 /-- For fixed coefficients the incomplete residue blocks contribute sublinear error. -/
 private lemma sqrt_error (c M : ℕ) :
@@ -231,6 +220,19 @@ lemma eventually_below_half (B M : ℕ) (δ : ℚ) (hδ : 0 < δ)
     _ = _ := by ring
   exact_mod_cast hfull
 
+
+/-- The eventual strict half-bound already holds for every repeated large
+prime in the window, irrespective of the number of carries. -/
+theorem square_hits_below_half (k M : ℕ) (hk : 1 ≤ k) (hM : k+1 < M) :
+    ∃ L : ℕ, ∀ N ≥ L, 2 * ((Icc 1 N).filter (fun t =>
+      ∃ p : ℕ, p.Prime ∧ k+1 < p ∧ ∃ i ≤ k, p^2 ∣ t*M-1-i)).card < N := by
+  classical
+  obtain ⟨δ, hδ, gap⟩ := odd_prime_square_sum_gap (k+1) (by omega)
+  obtain ⟨L, bound⟩ := eventually_below_half (k+1) M δ hδ gap
+  refine ⟨max L 1, fun N hN => ?_⟩
+  exact (Nat.mul_le_mul_left 2 (square_rows_bound k M N hk hM ((le_max_right ..).trans hN))).trans_lt
+    (bound N ((le_max_left ..).trans hN))
+
 end OMA.Erdos396ParitySieve
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R1_H2_R1_H2_R1.H2 := by
@@ -239,15 +241,8 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R1_H2_R1_H2_R1
   have hkM : k + 1 < M :=
     Nat.lt_two_pow_self.trans_le
       (Nat.le_of_dvd hM (forced 2 Nat.prime_two (by omega)))
-  obtain ⟨δ, hδ, gap⟩ := OMA.Erdos396ParitySieve.odd_prime_square_sum_gap (k+1) (by omega)
-  obtain ⟨L, bound⟩ := OMA.Erdos396ParitySieve.eventually_below_half (k+1) M δ hδ gap
-  refine ⟨max L 1, fun N hN => ?_⟩
-  have hLN : L ≤ N := (le_max_left ..).trans hN
-  have h1N : 1 ≤ N := (le_max_right ..).trans hN
-  apply lt_of_le_of_lt _ (bound N hLN)
-  apply Nat.mul_le_mul_left 2
-  apply le_trans _ (OMA.Erdos396ParitySieve.square_rows_bound k M N hk hkM h1N)
-  apply Finset.card_le_card
+  obtain ⟨L, bound⟩ := OMA.Erdos396ParitySieve.square_hits_below_half k M hk hkM
+  refine ⟨L, fun N hN => lt_of_le_of_lt (Nat.mul_le_mul_left 2 (Finset.card_le_card ?_)) (bound N hN)⟩
   intro t ht
   obtain ⟨ht, p, hp, hkp, i, hi, hv, _⟩ := Finset.mem_filter.mp ht
   refine Finset.mem_filter.mpr ⟨ht, p, hp, hkp, i, hi, ?_⟩
